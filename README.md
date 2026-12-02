@@ -1,171 +1,164 @@
-# 💬 Client–Server Chat Application using TCP & Streamlit
+# 💬 TCP Chat Application
 
-A real-time, multi-client chat application built with **TCP socket programming** in Python and a **Streamlit** web interface. Messages sent by one client are broadcast by a central server to every connected client. The TCP traffic was captured and analysed with **Wireshark** to verify the connection handshake and data transfer.
+A real-time, multi-client chat application built from scratch with **TCP socket programming** in Python. A threaded server accepts many clients at once and broadcasts every message to the others, while a **Streamlit** web interface gives users a chat-bubble UI. The traffic was captured with **Wireshark** to verify the TCP handshake and data transfer on the wire.
 
+---
 
+## ✨ Features
 
-## 📌 Overview
+- **Multi-client chat:** any number of users can join and talk at the same time
+- **Real-time broadcast:** a message from one client reaches all other connected clients
+- **Usernames:** the server asks each client for a username when it connects
+- **Join / leave notifications:** everyone is told when a user enters or leaves
+- **Streamlit UI:** chat bubbles (your messages vs. others), connect/disconnect buttons, server IP field
+- **Console client:** a lightweight terminal client for testing without the UI
+- **Graceful disconnects:** closed or crashed clients are removed cleanly, including abrupt resets on Windows
+- **Network-verified:** TCP 3-way handshake and data packets confirmed in Wireshark
 
-This project demonstrates core **Computer Networks** concepts in a small, easy-to-run application:
+## 🏗️ Architecture
 
-- Client–server architecture
-- TCP connection establishment (3-way handshake)
-- Reliable, ordered data transfer over sockets
-- Handling many clients at once with threads
-- Inspecting real packets with Wireshark
+```mermaid
+flowchart LR
+    A[Client A<br/>Streamlit UI] <-->|TCP| S
+    B[Client B<br/>Streamlit UI] <-->|TCP| S
+    C[Client C<br/>Console] <-->|TCP| S
+    S[(TCP Server<br/>port 12345<br/>1 thread per client)]
+```
 
-## 🎯 Objectives
+### Message flow
 
-- Implement a client–server architecture using TCP sockets
-- Support real-time chat between multiple users
-- Build a simple interactive web UI with Streamlit
-- Visualise and verify network communication using Wireshark
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    participant O as Other clients
+    C->>S: SYN
+    S->>C: SYN, ACK
+    C->>S: ACK (connection established)
+    S->>C: "Enter your username: "
+    C->>S: username
+    S->>O: [SERVER] username has joined the chat!
+    C->>S: chat message
+    S->>O: [username]: chat message
+    C->>S: closes connection
+    S->>O: [SERVER] username has left the chat.
+```
 
 ## 🛠️ Tech Stack
 
 | Area | Technology |
 |---|---|
 | Language | Python 3 |
-| Networking | TCP Sockets (`socket` module) |
-| Concurrency | Threading (one thread per client) |
+| Networking | TCP sockets (`socket`, `AF_INET`, `SOCK_STREAM`) |
+| Concurrency | `threading` (one thread per client), `threading.Lock` |
 | UI | Streamlit |
 | Network analysis | Wireshark |
-
-## 🏗️ Architecture
-
-```
- ┌──────────┐                         ┌──────────┐
- │ Client A │ ──┐                 ┌── │ Client C │
- └──────────┘   │                 │   └──────────┘
-                ▼                 ▼
-            ┌──────────────────────────┐
-            │   TCP Server (port 12345) │
-            │   • accepts connections   │
-            │   • one thread / client   │
-            │   • broadcasts messages   │
-            └──────────────────────────┘
-                ▲
- ┌──────────┐   │
- │ Client B │ ──┘   (basic client or Streamlit UI)
- └──────────┘
-```
 
 ## 📂 Project Structure
 
 ```
-client-server-chat/
-│
-├── server.py          # Multi-client TCP server (broadcasts messages)
-├── client.py          # Basic command-line socket client
-├── streamlit_app.py   # Streamlit UI client
-├── requirements.txt   # Dependencies
-└── README.md          # Project documentation
+Tcp-chat-application/
+├── server.py             # Multi-client TCP server (threads + broadcast)
+├── client.py             # Streamlit UI client
+├── client_socketTest.py  # Console client for quick testing
+├── requirements.txt      # Dependencies
+├── screenshots/          # Wireshark capture (and UI screenshot)
+└── README.md
 ```
-
-## ⚙️ Features
-
-- ✅ Multi-client chat support
-- ✅ Real-time messaging with broadcast to all clients
-- ✅ Reliable communication over TCP
-- ✅ Streamlit web UI for sending and viewing messages
-- ✅ Graceful handling of client connections and disconnections
-- ✅ Beginner-friendly, readable code
-
-## 🔄 How It Works
-
-1. The server starts and listens for incoming connections on port `12345`.
-2. Each client connects using the server's IP address and port.
-3. A TCP connection is established through the 3-way handshake.
-4. The server starts a new thread to handle each connected client.
-5. When a client sends a message, the server broadcasts it to all connected clients.
-6. The Streamlit UI displays incoming messages dynamically.
-7. Wireshark can be used to observe the packet flow.
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 - Python 3.8 or higher
-- (Optional) Wireshark, for packet analysis
+- Streamlit 1.37 or higher (the UI uses `st.fragment`)
 
-### Installation
+### Install
 
 ```bash
-git clone https://github.com/malya01/<repo-name>.git
-cd <repo-name>
+git clone https://github.com/malya01/Tcp-chat-application.git
+cd Tcp-chat-application
 pip install -r requirements.txt
 ```
 
 ### Run
 
-**1. Start the server**
+**1. Start the server** (keep this terminal open)
 ```bash
 python server.py
 ```
 
-**2. Start a client** (open a new terminal for each client)
+**2. Start one or more clients**, each in its own terminal.
 
 Streamlit UI:
 ```bash
-streamlit run streamlit_app.py
+streamlit run client.py
 ```
+Enter a username, keep the server IP as `127.0.0.1`, and click **Connect**.
 
-or the basic command-line client:
+Console client (optional):
 ```bash
-python client.py
+python client_socketTest.py
 ```
 
-**3. Open multiple clients** and chat. Every message appears for all connected users.
+Open two or more clients and start chatting.
 
-> By default everything runs on `127.0.0.1` (localhost). To chat across devices, run the server on one machine and set the server's IP address in the client.
+### Chat across devices on the same network
+1. In `server.py`, change `HOST = '127.0.0.1'` to `HOST = '0.0.0.0'`.
+2. Start the server on one machine and find its local IP address.
+3. On another device, enter that IP in the **Server IP** field and connect.
+4. Allow port `12345` through the server machine's firewall if needed.
 
 ## 🔬 Network Analysis with Wireshark
 
-Traffic was captured on the loopback interface using the filter:
+The capture below was taken on the loopback interface with the display filter `tcp.port == 12345`, with two clients connected to the server.
 
-```
-tcp.port == 12345
-```
+![Wireshark capture of the chat traffic](screenshots/wireshark.png)
 
-### What the capture shows
+### What the capture proves
 
-| Packets | Meaning |
+| Packets | What it shows |
 |---|---|
-| `[SYN]` → `[SYN, ACK]` → `[ACK]` | TCP 3-way handshake: connection established |
-| `[PSH, ACK]` (e.g. `Len=21`, `Len=6`) | Chat messages sent to the application, with acknowledgements |
+| `[SYN]` → `[SYN, ACK]` → `[ACK]` | The TCP 3-way handshake, once per client (client ports `55523` and `60403`) |
+| `[PSH, ACK] Len=21` from port `12345` | The server's `"Enter your username: "` prompt (21 bytes) |
+| `[PSH, ACK]` from a client port | The client's username and chat messages |
+| `[ACK] Len=0` | Acknowledgements, which is TCP's reliable delivery in action |
+| Messages relayed to the other client | The server's broadcast (a message received from one client is forwarded to the other) |
 
-**TCP 3-way handshake**
-1. Client → Server: `SYN`
-2. Server → Client: `SYN, ACK`
-3. Client → Server: `ACK`
+**Why `127.0.0.1` for both source and destination?** The server and the clients ran on one computer, so packets travel over the loopback interface (`Null/Loopback` in Wireshark). That is normal for local testing.
 
-**Why source and destination are `127.0.0.1`:** the server and clients ran on the same computer, so traffic used the loopback interface (client → localhost → server → localhost → client). This is normal for local testing.
+**Ports:** the server listens on the fixed port `12345`. Each client gets a temporary (ephemeral) port from the operating system.
 
-**Ports:** the server listens on `12345`. Each client uses a temporary (ephemeral) port assigned by the OS, such as `55523` or `60403`.
+## 🧠 Design Notes
 
-### Screenshots
+- **Thread per client:** the server's `accept()` call blocks, so each connection is handed to its own daemon thread. One slow client never blocks the others.
+- **Lock around shared state:** the list of connected clients is protected by a `threading.Lock` so threads cannot corrupt it while broadcasting or disconnecting.
+- **No echo to sender:** the server broadcasts to everyone except the sender, and the UI adds your own message locally.
+- **Thread-safe UI updates:** Streamlit's `session_state` is not thread-safe, so the background receive thread only puts messages into a `queue.Queue`. The UI drains that queue and refreshes the chat every second using `st.fragment(run_every=1)`.
+- **Simple protocol:** messages are sent as UTF-8 text in the form `[username]: message`; server notices use the `[SERVER]` prefix.
 
-<!-- Add your images to a /screenshots folder and update the paths below -->
-| Streamlit UI | Wireshark capture |
-|---|---|
-| ![UI](screenshots/ui.png) | ![Wireshark](screenshots/wireshark.png) |
+## ⚠️ Known Limitations
 
-## 📚 What I Learned
-
-- How TCP establishes a connection and delivers data reliably
-- Designing a threaded server that serves multiple clients concurrently
-- Using Wireshark to read and verify real network traffic
-- Connecting a socket client to a Streamlit interface
+- No authentication or encryption (messages travel as plain text)
+- No message history, since messages are not stored
+- No private (one-to-one) messaging
+- Messages are read with a single `recv(4096)`, so there is no message framing for very large or back-to-back messages
 
 ## 🔧 Future Enhancements
 
-- 🔐 User authentication
-- 👤 Username support
+- 🔐 User authentication and TLS encryption
 - 💾 Chat history stored in a database
-- 🔒 Private (one-to-one) messaging
+- 🔒 Private messaging
+- 📏 Message framing (length-prefixed protocol)
 - 🌐 Deployment on a cloud server
+
+## 📚 What I Learned
+
+- How TCP sets up a connection and delivers data reliably, and how to see it in real packets
+- Building a concurrent server with threads and protecting shared state with locks
+- Why UI frameworks need thread-safe hand-off (queues) from background network threads
+- Using Wireshark to filter, read and explain real network traffic
 
 ## 👩‍💻 Author
 
-**Malya Chaturvedi**
-MCA, Jaypee Institute of Information and Technology
+**Malya Chaturvedi**, MCA student at Jaypee Institute of Information and Technology
 GitHub: [@malya01](https://github.com/malya01) · Email: malyachaturvedi20@gmail.com
