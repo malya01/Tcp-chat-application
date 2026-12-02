@@ -1,7 +1,7 @@
 💬 Client–Server Chat Application using TCP & Streamlit
+
 📌 Project Overview
 This project is a Client–Server Chat Application built using TCP Socket Programming with a Streamlit-based UI. It demonstrates real-time communication between multiple clients connected to a centralized server.
-
 The application showcases core Computer Networks concepts such as TCP handshake, reliable data transmission, and socket-based communication, along with a simple and interactive user interface.
 
 🎯 Objectives
